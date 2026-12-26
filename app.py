@@ -10,12 +10,18 @@ TOKEN = os.environ.get("MCP_API_TOKEN", "")
 if len(TOKEN) < 32:
     raise RuntimeError("Set MCP_API_TOKEN to a random secret of at least 32 characters.")
 
-# Allow Render's public hostname through the MCP SDK's DNS-rebinding protection.
-# Without this allowlist, remote clients receive HTTP 421 Invalid Host header.
+# Allow the existing Render hostname and GitHub Codespaces forwarded-port hosts.
+# Codespaces hostnames are generated per workspace and use app.github.dev.
 transport_security = TransportSecuritySettings(
     allowed_hosts=[
         "blender-mcp-cloud.onrender.com",
         "blender-mcp-cloud.onrender.com:*",
+        "*.app.github.dev",
+        "*.app.github.dev:*",
+        "localhost",
+        "localhost:*",
+        "127.0.0.1",
+        "127.0.0.1:*",
     ]
 )
 
