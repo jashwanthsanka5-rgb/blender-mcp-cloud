@@ -37,6 +37,20 @@ for your account.
 - The gateway exposes powerful Blender scene and Python execution tools.
   Keep the bearer token private and rotate it if exposed.
 
+
+## GitHub Codespaces (free-allowance alternative)
+
+This repository includes a Codespaces devcontainer. To run it without Render:
+
+1. Open the repository on GitHub and choose **Code → Codespaces → Create codespace on main**.
+2. Before starting, add a Codespaces secret named `MCP_API_TOKEN` under GitHub Settings → Secrets and variables → Codespaces. Use a random secret of at least 32 characters. Do not commit it.
+3. Wait for the devcontainer to finish building. It starts Blender and the MCP gateway automatically.
+4. In the Codespaces **Ports** tab, set port `10000` visibility to **Private** if Claude can access it through your account's supported connector flow; otherwise use the visibility option required by your connector and keep the bearer token secret. Copy the forwarded HTTPS URL.
+5. The MCP endpoint is the forwarded URL with `/mcp` appended. The health endpoint is the same URL with `/healthz`.
+6. Check the health endpoint, then test the MCP connection before replacing the Render URL in Claude.
+
+Codespaces usage is subject to GitHub's free monthly quota and account eligibility. The workspace is not continuously available: it can stop when idle, and you must start it again when needed. The actual forwarded URL is generated only after the Codespace is created.
+
 ## Local build
 
 ```bash
