@@ -5,6 +5,9 @@ set -eu
 ADDON_DIR="${BLENDERMCP_ADDONS_DIR:-/home/vscode/.config/blender/5.0/scripts/addons}"
 BLENDER_USER_CONFIG="${BLENDER_USER_CONFIG:-/home/vscode/.config/blender}"
 export BLENDER_USER_CONFIG
+# Debian installs python3-requests into dist-packages; Blender’s bundled Python
+# does not always include that directory, so expose it to the add-on import.
+export PYTHONPATH="${PYTHONPATH:+$PYTHONPATH:}/usr/lib/python3/dist-packages"
 export LIBGL_ALWAYS_SOFTWARE=1
 export GALLIUM_DRIVER=llvmpipe
 export MESA_GL_VERSION_OVERRIDE=4.5
