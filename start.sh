@@ -1,10 +1,11 @@
 #!/bin/sh
 set -eu
 
-# Start the Blender GUI in a virtual X display. The official add-on creates
-# the local TCP command server used by the official MCP server.
+# Start Blender with the official add-on loaded directly from its installed
+# file. The separate mcp-for-blender Python package has the same module name,
+# so put Blender's add-ons directory first and register the add-on explicitly.
 xvfb-run -a blender --factory-startup --python-expr \
-  "import bpy; bpy.ops.preferences.addon_enable(module='blender_mcp')" \
+  "import sys; sys.path.insert(0, '/root/.config/blender/3.4/scripts/addons'); import blender_mcp; blender_mcp.register()" \
   >/tmp/blender.log 2>&1 &
 BLENDER_PID=$!
 
