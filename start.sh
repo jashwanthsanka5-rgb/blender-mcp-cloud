@@ -21,7 +21,7 @@ fi
 echo "Starting Blender GUI under software-rendered Xvfb with add-on from $ADDON_DIR"
 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" \
   blender --factory-startup --python-expr \
-  "import bpy, sys; sys.path.insert(0, '$ADDON_DIR'); bpy.ops.preferences.addon_enable(module='blender_mcp'); bpy.ops.blendermcp.start_server()" \
+  "import bpy, sys; sys.path.insert(0, '/usr/lib/python3/dist-packages'); sys.path.insert(0, '$ADDON_DIR'); import requests; bpy.ops.preferences.addon_enable(module='blender_mcp'); bpy.ops.blendermcp.start_server()" \
   >/tmp/blender.log 2>&1 &
 BLENDER_PID=$!
 
