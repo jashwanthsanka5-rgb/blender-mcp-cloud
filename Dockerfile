@@ -4,15 +4,16 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     BLENDER_HOST=127.0.0.1 \
     BLENDER_PORT=9876 \
-    BLENDER_USER_CONFIG=/root/.config/blender
+    BLENDER_USER_CONFIG=/root/.config/blender \
+    BLENDERMCP_ADDONS_DIR=/root/.config/blender/3.4/scripts/addons
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     blender xvfb xauth libgl1 libxi6 libxrender1 libxkbcommon0 libsm6 libxext6 \
     curl ca-certificates && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir "mcp-for-blender>=2.7.0" "uvicorn[standard]>=0.30"
+RUN pip install --no-cache-dir "mcp-for-blender==2.7.0" "uvicorn[standard]>=0.30"
 
-RUN mcp-for-blender install-addon
+RUN mkdir -p "$BLENDERMCP_ADDONS_DIR" && mcp-for-blender install-addon
 
 WORKDIR /app
 COPY app.py start.sh ./
