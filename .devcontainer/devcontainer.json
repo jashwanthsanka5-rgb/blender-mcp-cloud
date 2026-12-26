@@ -1,0 +1,17 @@
+{
+  "name": "Blender MCP Cloud",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
+  "overrideCommand": false,
+  "forwardPorts": [10000],
+  "portsAttributes": {
+    "10000": {
+      "label": "Blender MCP",
+      "onAutoForward": "notify"
+    }
+  },
+  "remoteUser": "root",
+  "shutdownAction": "stopContainer"
+}
