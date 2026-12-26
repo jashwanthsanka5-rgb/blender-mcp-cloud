@@ -19,10 +19,10 @@ transport_security = TransportSecuritySettings(
     ]
 )
 
-# FastMCP's Streamable HTTP ASGI application exposes the official toolset.
-mcp_app = blender_server.mcp.streamable_http_app(
-    transport_security=transport_security
-)
+# FastMCP 1.26 stores transport security in its settings; its wrapper
+# streamable_http_app() does not accept transport_security as a call argument.
+blender_server.mcp.settings.transport_security = transport_security
+mcp_app = blender_server.mcp.streamable_http_app()
 
 
 class Gateway:
