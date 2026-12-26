@@ -18,6 +18,12 @@ class Gateway:
         self.app = app
 
     async def __call__(self, scope, receive, send):
+        # Forward lifespan events so FastMCP runs its startup/shutdown hooks,
+        # including the initial Blender connectivity check.
+        if scope["type"] == "lifespan":
+            await self.app(scope, receive, send)
+            return
+
         if scope["type"] == "http" and scope.get("path") == "/healthz":
             body = json.dumps({"status": "ok", "service": "blender-mcp-cloud"}).encode()
             await send({
