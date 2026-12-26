@@ -1,0 +1,45 @@
+# Blender MCP Cloud
+
+A cloud-hosted, bearer-token-protected Streamable HTTP endpoint for the official
+[ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender) server.
+
+## Render deployment
+
+Create a Render **Web Service** from this repository:
+
+- Runtime: Docker
+- Region: Singapore
+- Plan: Free for a gateway/runtime experiment (not recommended for sustained Blender workloads)
+- Health check path: `/healthz`
+- Environment variable: `MCP_API_TOKEN` = a unique random secret of at least 32 characters
+- Do not commit the token to GitHub.
+
+After deployment, the MCP endpoint is `https://YOUR-SERVICE.onrender.com/mcp`.
+The health endpoint is `https://YOUR-SERVICE.onrender.com/healthz`.
+
+## Claude
+
+Add a remote custom connector in Claude using the Streamable HTTP URL above and
+the bearer token as its authorization credential. Configure the connector on
+Claude web first; then use that connector from the mobile app if it is available
+for your account.
+
+## Important limitations
+
+- This container launches Blender with a virtual X display because the official
+  add-on requires a GUI-capable Blender process; headless `blender -b` is not
+  sufficient for the official integration.
+- Render Free instances can sleep and have limited memory/CPU. Blender may fail
+  to start or may be stopped under resource pressure. A paid instance or a
+  dedicated GPU/desktop host may be required for reliable use.
+- This is an experimental single-instance setup. It is not a persistent,
+  production-grade Blender workstation.
+- The gateway exposes powerful Blender scene and Python execution tools.
+  Keep the bearer token private and rotate it if exposed.
+
+## Local build
+
+```bash
+docker build -t blender-mcp-cloud .
+docker run --rm -p 10000:10000 -e MCP_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" blender-mcp-cloud
+```
