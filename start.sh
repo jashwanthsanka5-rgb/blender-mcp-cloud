@@ -1,15 +1,24 @@
 #!/bin/sh
 set -eu
 
-# Start Blender with the official add-on loaded directly from its installed
-# file. The separate mcp-for-blender Python package has the same module name,
-# so put Blender's add-ons directory first and register the add-on explicitly.
-xvfb-run -a blender --factory-startup --python-expr \
-  "import sys; sys.path.insert(0, '/usr/lib/python3/dist-packages'); sys.path.insert(0, '/root/.config/blender/3.4/scripts/addons'); import requests; import blender_mcp; blender_mcp.register()" \
+# Use the add-on directory installed by mcp-for-blender (Render) or
+# the manually installed Blender 5.0 add-on (Codespaces).
+ADDON_DIR="${BLENDERMCP_ADDONS_DIR:-/home/vscode/.config/blender/5.0/scripts/addons}"
+BLENDER_USER_CONFIG="${BLENDER_USER_CONFIG:-/home/vscode/.config/blender}"
+export BLENDER_USER_CONFIG
+
+if [ ! -f "$ADDON_DIR/blender_mcp.py" ]; then
+  echo "Blender MCP add-on not found at: $ADDON_DIR/blender_mcp.py"
+  echo "Set BLENDERMCP_ADDONS_DIR to the folder containing blender_mcp.py."
+  exit 1
+fi
+
+echo "Starting Blender with add-on from $ADDON_DIR"
+blender --background --python-expr \
+  "import bpy, sys; sys.path.insert(0, '$ADDON_DIR'); bpy.ops.preferences.addon_enable(module='blender_mcp'); bpy.ops.blendermcp.start_server()" \
   >/tmp/blender.log 2>&1 &
 BLENDER_PID=$!
 
-# Forward Blender startup and add-on diagnostics to Render application logs.
 tail -n +1 -f /tmp/blender.log &
 TAIL_PID=$!
 
@@ -18,6 +27,10 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-# Give Blender and its add-on time to initialize before accepting MCP calls.
 sleep 15
-exec uvicorn app:app --host 0.0.0.0 --port "${PORT:-10000}" --timeout-keep-alive 300
+if ! kill -0 "$BLENDER_PID" 2>/dev/null; then
+  echo "Blender exited during startup. See Blender log above."
+  exit 1
+fi
+
+exec python3 -m uvicorn app:app --host 0.0.0.0 --port "${PORT:-10000}" --timeout-keep-alive 300
