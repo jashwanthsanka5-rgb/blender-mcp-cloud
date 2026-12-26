@@ -5,9 +5,7 @@
     "context": ".."
   },
   "overrideCommand": true,
-  "forwardPorts": [
-    10000
-  ],
+  "forwardPorts": [10000],
   "portsAttributes": {
     "10000": {
       "label": "Blender MCP",
@@ -16,5 +14,5 @@
   },
   "remoteUser": "root",
   "shutdownAction": "stopContainer",
-  "postStartCommand": "bash -lc 'nohup /app/start.sh >/tmp/blender-mcp.log 2>&1 </dev/null &'"
+  "postStartCommand": "sh -lc 'cd /workspaces/blender-mcp-cloud && (git pull --ff-only origin main || true) && nohup sh ./start.sh >/tmp/blender-mcp.log 2>&1 </dev/null &'"
 }
