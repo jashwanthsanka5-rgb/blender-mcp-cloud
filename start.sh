@@ -5,7 +5,7 @@ set -eu
 # file. The separate mcp-for-blender Python package has the same module name,
 # so put Blender's add-ons directory first and register the add-on explicitly.
 xvfb-run -a blender --factory-startup --python-expr \
-  "import sys; sys.path.insert(0, '/root/.config/blender/3.4/scripts/addons'); import blender_mcp; blender_mcp.register()" \
+  "import sys; sys.path.insert(0, '/usr/lib/python3/dist-packages'); sys.path.insert(0, '/root/.config/blender/3.4/scripts/addons'); import requests; import blender_mcp; blender_mcp.register()" \
   >/tmp/blender.log 2>&1 &
 BLENDER_PID=$!
 
