@@ -1,0 +1,114 @@
+name: Blender MCP end-to-end proof
+
+on:
+  push:
+    paths:
+      - ".github/workflows/blender-mcp-proof.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Install HTTP client
+        run: python -m pip install --quiet requests
+
+      - name: Authenticate, initialize MCP, discover tools, and query Blender
+        env:
+          MCP_API_TOKEN: ${{ secrets.MCP_API_TOKEN }}
+          MCP_URL: https://blender-mcp-cloud.onrender.com/mcp
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          import requests
+
+          token = os.environ.get("MCP_API_TOKEN", "")
+          if len(token) < 32:
+              sys.exit("FAIL: GitHub Actions secret MCP_API_TOKEN is missing or too short. No secret value was printed.")
+
+          url = os.environ["MCP_URL"]
+          headers = {
+              "Authorization": "Bearer " + token,
+              "Content-Type": "application/json",
+              "Accept": "application/json, text/event-stream",
+          }
+          session_id = None
+
+          def rpc(method, params=None, request_id=1):
+              global session_id
+              h = dict(headers)
+              h["MCP-Protocol-Version"] = "2025-03-26"
+              if session_id:
+                  h["Mcp-Session-Id"] = session_id
+              body = {
+                  "jsonrpc": "2.0",
+                  "id": request_id,
+                  "method": method,
+              }
+              if params is not None:
+                  body["params"] = params
+              response = requests.post(url, headers=h, json=body, timeout=210)
+              print(f"{method}: HTTP {response.status_code}")
+              response.raise_for_status()
+              session_id = response.headers.get("Mcp-Session-Id", session_id)
+              text = response.text.strip()
+              if not text:
+                  return {}
+              if "text/event-stream" in response.headers.get("Content-Type", ""):
+                  data = [line[6:].strip() for line in text.splitlines() if line.startswith("data:")]
+                  if not data:
+                      raise RuntimeError("MCP returned an empty event stream")
+                  text = data[-1]
+              parsed = json.loads(text)
+              if "error" in parsed:
+                  raise RuntimeError(f"MCP error: {parsed['error']}")
+              return parsed.get("result", {})
+
+          initialized = rpc("initialize", {
+              "protocolVersion": "2025-03-26",
+              "capabilities": {},
+              "clientInfo": {"name": "blender-mcp-cloud-proof", "version": "1.0"}
+          })
+          print("MCP initialize: PASS; protocol =", initialized.get("protocolVersion", "unspecified"))
+
+          notify_headers = dict(headers)
+          if session_id:
+              notify_headers["Mcp-Session-Id"] = session_id
+          notify_headers["MCP-Protocol-Version"] = "2025-03-26"
+          notify = requests.post(url, headers=notify_headers, json={
+              "jsonrpc": "2.0",
+              "method": "notifications/initialized"
+          }, timeout=30)
+          print("MCP initialized notification: HTTP", notify.status_code)
+          if notify.status_code not in (200, 202, 204):
+              notify.raise_for_status()
+
+          listing = rpc("tools/list", {}, request_id=2)
+          tools = listing.get("tools", [])
+          names = [tool.get("name", "") for tool in tools]
+          print("MCP tools/list: PASS; discovered", len(names), "tools")
+          print("Tool names:", ", ".join(names))
+          if "get_scene_info" not in names:
+              raise RuntimeError("Expected read-only Blender tool get_scene_info was not advertised")
+
+          called = rpc("tools/call", {
+              "name": "get_scene_info",
+              "arguments": {}
+          }, request_id=3)
+          if called.get("isError"):
+              raise RuntimeError("Blender get_scene_info returned isError=true")
+          blocks = called.get("content", [])
+          summary = []
+          for block in blocks:
+              if block.get("type") == "text":
+                  summary.append(block.get("text", "")[:1200])
+          print("Blender get_scene_info: PASS")
+          print("Blender response:", "\\n".join(summary)[:2400])
+          print("END-TO-END RESULT: PASS — authenticated HTTP MCP, tool discovery, and live Blender scene query succeeded.")
+          PY
