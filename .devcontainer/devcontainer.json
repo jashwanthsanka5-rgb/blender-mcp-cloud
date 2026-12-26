@@ -4,7 +4,7 @@
     "dockerfile": "../Dockerfile",
     "context": ".."
   },
-  "overrideCommand": false,
+  "overrideCommand": true,
   "forwardPorts": [10000],
   "portsAttributes": {
     "10000": {
