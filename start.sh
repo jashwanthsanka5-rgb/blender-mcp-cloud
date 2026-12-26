@@ -12,6 +12,13 @@ export LIBGL_ALWAYS_SOFTWARE=1
 export GALLIUM_DRIVER=llvmpipe
 export MESA_GL_VERSION_OVERRIDE=4.5
 export MESA_GLSL_VERSION_OVERRIDE=450
+# Keep native thread pools and glibc arenas small on the 512 MiB free instance.
+export MALLOC_ARENA_MAX=2
+export MALLOC_TRIM_THRESHOLD_=131072
+export OMP_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1
 
 if [ ! -f "$ADDON_DIR/blender_mcp.py" ]; then
   echo "Blender MCP add-on not found at: $ADDON_DIR/blender_mcp.py"
@@ -19,8 +26,8 @@ if [ ! -f "$ADDON_DIR/blender_mcp.py" ]; then
 fi
 
 echo "Starting Blender GUI under software-rendered Xvfb with add-on from $ADDON_DIR"
-xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" \
-  blender --factory-startup --python-expr \
+xvfb-run -a -s "-screen 0 800x600x24 +extension GLX +render -noreset" \
+  blender --threads 1 --factory-startup --python-expr \
   "import bpy, sys; sys.path.insert(0, '/usr/lib/python3/dist-packages'); sys.path.insert(0, '$ADDON_DIR'); import requests; bpy.ops.preferences.addon_enable(module='blender_mcp'); bpy.ops.blendermcp.start_server()" \
   >/tmp/blender.log 2>&1 &
 BLENDER_PID=$!
