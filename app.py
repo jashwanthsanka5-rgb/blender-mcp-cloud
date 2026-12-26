@@ -2,6 +2,7 @@
 import hmac
 import json
 import os
+import socket
 
 import blender_mcp.server as blender_server
 from mcp.server.transport_security import TransportSecuritySettings
@@ -38,14 +39,26 @@ class Gateway:
         configured = len(token) >= 32
 
         if scope["type"] == "http" and scope.get("path") == "/healthz":
+            blender_ready = False
+            if configured:
+                try:
+                    with socket.create_connection(
+                        (os.getenv("BLENDER_HOST", "127.0.0.1"), int(os.getenv("BLENDER_PORT", "9876"))),
+                        timeout=1.0,
+                    ):
+                        blender_ready = True
+                except OSError:
+                    blender_ready = False
+            healthy = configured and blender_ready
             body = json.dumps({
-                "status": "ok" if configured else "waiting_for_secret",
+                "status": "ok" if healthy else ("waiting_for_secret" if not configured else "blender_unavailable"),
                 "service": "blender-mcp-cloud",
                 "token_configured": configured,
+                "blender_connected": blender_ready,
             }).encode()
             await send({
                 "type": "http.response.start",
-                "status": 200 if configured else 503,
+                "status": 200 if healthy else 503,
                 "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())],
             })
             await send({"type": "http.response.body", "body": body})
