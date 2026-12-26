@@ -4,13 +4,25 @@ import json
 import os
 
 import blender_mcp.server as blender_server
+from mcp.server.transport_security import TransportSecuritySettings
 
 TOKEN = os.environ.get("MCP_API_TOKEN", "")
 if len(TOKEN) < 32:
     raise RuntimeError("Set MCP_API_TOKEN to a random secret of at least 32 characters.")
 
+# Allow Render's public hostname through the MCP SDK's DNS-rebinding protection.
+# Without this allowlist, remote clients receive HTTP 421 Invalid Host header.
+transport_security = TransportSecuritySettings(
+    allowed_hosts=[
+        "blender-mcp-cloud.onrender.com",
+        "blender-mcp-cloud.onrender.com:*",
+    ]
+)
+
 # FastMCP's Streamable HTTP ASGI application exposes the official toolset.
-mcp_app = blender_server.mcp.streamable_http_app()
+mcp_app = blender_server.mcp.streamable_http_app(
+    transport_security=transport_security
+)
 
 
 class Gateway:
