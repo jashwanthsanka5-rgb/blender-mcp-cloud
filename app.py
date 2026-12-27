@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 import socket
+import tempfile
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -73,22 +74,24 @@ class Gateway:
             await self._send(send, 405, b'{"error":"Use GET to download."}')
             return True
 
-        payload = b""
+        payload_file = None
+        payload_size = 0
         if operation == "upload":
-            chunks = []
-            total = 0
+            payload_file = tempfile.TemporaryFile()
             while True:
                 message = await receive()
                 if message["type"] == "http.disconnect":
+                    payload_file.close()
                     return True
                 chunk = message.get("body", b"")
-                total += len(chunk)
-                if total > 45 * 1024 * 1024:
+                payload_size += len(chunk)
+                if payload_size > 45 * 1024 * 1024:
+                    payload_file.close()
                     await self._send(send, 413, b'{"error":"Upload limit is 45 MiB."}')
                     return True
-                chunks.append(chunk)
+                payload_file.write(chunk)
                 if not message.get("more_body", False):
-                    payload = b"".join(chunks)
+                    payload_file.seek(0)
                     break
 
         encoded_path = "/".join(quote(part, safe="") for part in parts)
@@ -100,7 +103,8 @@ class Gateway:
                 b"content-type", b"application/octet-stream"
             ).decode("latin1")
             headers["x-upsert"] = "true"
-            request = Request(url, data=payload, headers=headers, method="POST")
+            headers["Content-Length"] = str(payload_size)
+            request = Request(url, data=payload_file, headers=headers, method="POST")
         else:
             request = Request(url, headers=headers, method="GET")
 
@@ -118,6 +122,8 @@ class Gateway:
                 return 502, b'{"error":"Supabase Storage request failed."}', "application/json"
 
         status, body, content_type = await asyncio.to_thread(fetch)
+        if payload_file is not None:
+            payload_file.close()
         await self._send(send, status, body, content_type.encode("latin1", "replace"))
         return True
 
