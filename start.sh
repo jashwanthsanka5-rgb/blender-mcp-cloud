@@ -26,8 +26,8 @@ if [ ! -f "$ADDON_DIR/blender_mcp.py" ]; then
 fi
 
 echo "Starting Blender GUI under software-rendered Xvfb with add-on from $ADDON_DIR"
-xvfb-run -a -s "-screen 0 800x600x24 +extension GLX +render -noreset" \
-  blender --threads 1 --factory-startup --python-expr \
+xvfb-run -a -s "-screen 0 640x480x16 +extension GLX +render -noreset" \
+  blender --threads 1 --noaudio --factory-startup --python-expr \
   "import bpy, sys; sys.path.insert(0, '/usr/lib/python3/dist-packages'); sys.path.insert(0, '$ADDON_DIR'); import requests; bpy.ops.preferences.addon_enable(module='blender_mcp'); bpy.ops.blendermcp.start_server()" \
   >/tmp/blender.log 2>&1 &
 BLENDER_PID=$!
