@@ -57,3 +57,38 @@ Codespaces usage is subject to GitHub's free monthly quota and account eligibili
 docker build -t blender-mcp-cloud .
 docker run --rm -p 10000:10000 -e MCP_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" blender-mcp-cloud
 ```
+
+## Private Supabase Storage bridge
+
+The gateway can store Blender project files and render outputs in a private Supabase
+Storage bucket. Storage requests use the same bearer token as the MCP endpoint;
+the Supabase service-role key remains server-side and is never returned by the API.
+
+Configure these environment variables in the Render service (do not commit them):
+- `SUPABASE_URL`: the Supabase project URL.
+- `SUPABASE_SERVICE_ROLE_KEY`: the project's service-role secret. Treat it like a
+  root password; only an owner/guardian should enter it directly in Render.
+- `SUPABASE_BUCKET`: private bucket name; defaults to `blender-assets`.
+
+Create the bucket as **private** in Supabase first. Then set the variables in
+Render → service → Environment and redeploy. The authenticated status endpoint is
+`/storage/healthz`; it reports only whether configuration exists, never secret values.
+
+Upload a file with:
+```sh
+curl -X POST -H "Authorization: Bearer $MCP_API_TOKEN" \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @scene.blend \
+  "https://YOUR-SERVICE.onrender.com/storage/upload/projects/scene.blend"
+```
+
+Download it with:
+```sh
+curl -H "Authorization: Bearer $MCP_API_TOKEN" \
+  -o scene.blend \
+  "https://YOUR-SERVICE.onrender.com/storage/download/projects/scene.blend"
+```
+
+The bridge currently supports authenticated upload and download, with a 45 MiB
+request limit. It does not increase Blender's RAM; render memory is still consumed
+by the Render instance. Supabase is for persistence and file transfer, not compute.
