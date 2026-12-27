@@ -14,7 +14,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get update && apt-get install -y --no-install-recommends \
     blender xvfb xauth libgl1 libglx-mesa0 libgl1-mesa-dri mesa-utils \
     libxi6 libxrender1 libxkbcommon0 libsm6 libxext6 \
-    python3-requests curl ca-certificates && rm -rf /var/lib/apt/lists/*
+    python3-requests python3-numpy curl ca-certificates && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir "mcp-for-blender==2.7.0" "uvicorn[standard]>=0.30"
 
